@@ -1,0 +1,56 @@
+﻿@page
+@model AdminModel
+@{
+    ViewData["Title"] = "Админ-панель";
+}
+
+<h2>Управление пользователями (Только Admin)</h2>
+
+@if (!string.IsNullOrEmpty(Model.Message))
+{
+    <div class="alert alert-info">@Model.Message</div>
+}
+
+<form method="post" asp-page-handler="CreateUser" class="card card-body mb-4">
+    <h5>Создать нового пользователя</h5>
+    <div class="row g-2">
+        <div class="col-md-4"><input name="newEmail" type="email" class="form-control" placeholder="Email (например, user3@vault.local)" required /></div>
+        <div class="col-md-4"><input name="newPassword" type="text" class="form-control" placeholder="Пароль (напр. User123!)" required /></div>
+        <div class="col-md-2">
+            <select name="role" class="form-select">
+                <option value="User">User</option>
+                <option value="Admin">Admin</option>
+            </select>
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Создать</button></div>
+    </div>
+</form>
+
+<table class="table table-bordered align-middle">
+    <thead>
+        <tr>
+            <th>Email / Логин</th>
+            <th>Роль</th>
+            <th>Статус</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var u in Model.Users)
+        {
+            <tr>
+                <td>@u.Email</td>
+                <td><span class="badge @(u.Roles.Contains("Admin") ? "bg-danger" : "bg-secondary")">@u.Roles</span></td>
+                <td>@(u.IsLockedOut ? "🔒 Заблокирован" : "✅ Активен")</td>
+                <td>
+                    @if (u.IsLockedOut)
+                    {
+                        <form method="post" asp-page-handler="Unlock" asp-route-id="@u.Id">
+                            <button type="submit" class="btn btn-sm btn-warning">Разблокировать</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

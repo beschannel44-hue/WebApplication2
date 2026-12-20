@@ -1,0 +1,43 @@
+services:
+  webapplication2:
+    image: ${DOCKER_REGISTRY-}webapplication2
+    build:
+      context: .
+      dockerfile: WebApplication2/Dockerfile
+    depends_on:
+      - mysql-db
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8080
+      - ConnectionStrings__DefaultConnection=Server=mysql-db;Port=3306;Database=SecretVaultDb;User=vaultuser;Password=VaultPassword123!;
+      - Encryption__MasterKey=ВСТАВЬТЕ_СВОЙ_КЛЮЧ_В_BASE64
+    ports:
+      - "8080:8080"
+
+  mysql-db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: RootPassword123!
+      MYSQL_DATABASE: SecretVaultDb
+      MYSQL_USER: vaultuser
+      MYSQL_PASSWORD: VaultPassword123!
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    restart: always
+    depends_on:
+      - mysql-db
+    environment:
+      PMA_HOST: mysql-db
+      PMA_USER: vaultuser
+      PMA_PASSWORD: VaultPassword123!
+    ports:
+      - "8081:80"
+
+volumes:
+  mysql_data:

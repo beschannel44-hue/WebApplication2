@@ -1,0 +1,81 @@
+﻿@page
+@model AuditModel
+@{
+    ViewData["Title"] = "Журнал действий";
+}
+
+<h2>Журнал действий (Аудит)</h2>
+
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2">
+        <div class="col-md-3">
+            <input type="text" name="SearchAction" value="@Model.SearchAction" class="form-control" placeholder="Поиск по действию или имени..." />
+        </div>
+        <div class="col-md-2">
+            <select name="Category" asp-for="Category" class="form-select">
+                <option value="">Все объекты</option>
+                <option value="Project">Только проекты</option>
+                <option value="Secret">Только секреты</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="Status" asp-for="Status" class="form-select">
+                <option value="">Все результаты</option>
+                <option value="success">✅ Успешно</option>
+                <option value="error">❌ Ошибки / Отказы</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <input type="date" name="FilterDate" value="@(Model.FilterDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Применить</button>
+            <a href="/Audit" class="btn btn-outline-secondary">Сброс</a>
+        </div>
+    </div>
+</form>
+
+<table class="table table-sm table-striped table-bordered">
+    <thead>
+        <tr>
+            <th>Дата и время</th>
+            <th>Действие</th>
+            <th>ID проекта</th>
+            <th>ID секрета</th>
+            <th>Результат</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model.Logs.Count == 0)
+        {
+            <tr><td colspan="5" class="text-center text-muted py-3">Записей по выбранным фильтрам не найдено</td></tr>
+        }
+        @foreach (var log in Model.Logs)
+        {
+            <tr>
+                <td>@log.Timestamp.ToLocalTime().ToString("G")</td>
+                <td>@log.Action</td>
+                <td>@log.ProjectId</td>
+                <td>@log.SecretId</td>
+                <td>@(log.IsSuccess ? "✅ Успешно" : "❌ Ошибка / Отказ")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (Model.TotalPages > 1)
+{
+    <nav>
+        <ul class="pagination">
+            @for (int i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                    <a class="page-link"
+                       href="/Audit?p=@i&SearchAction=@Uri.EscapeDataString(Model.SearchAction ?? "")&Category=@Model.Category&Status=@Model.Status&FilterDate=@(Model.FilterDate?.ToString("yyyy-MM-dd"))">
+                        @i
+                    </a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

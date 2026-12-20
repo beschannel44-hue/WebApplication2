@@ -1,0 +1,143 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Мои проекты";
+}
+
+<h2>@(Model.IsAdmin ? "Все проекты системы (Режим Администратора)" : "Мои проекты")</h2>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success">@Model.SuccessMessage</div>
+}
+
+<form method="post" asp-page-handler="Create" class="card card-body mb-4">
+    <h5>Новый проект</h5>
+    <div class="row g-2">
+        <div class="col-md-4">
+            <input asp-for="Name" class="form-control" maxlength="100" placeholder="Название проекта (1–100 симв.)" required />
+        </div>
+        <div class="col-md-6">
+            <input asp-for="Description" id="projDescInput" class="form-control" maxlength="250"
+                   placeholder="Описание (макс. 250 симв.)" oninput="updateProjDescCount()" />
+            <small id="projDescCounter" class="text-muted">0 / 250</small>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Создать</button>
+        </div>
+    </div>
+</form>
+
+<table class="table table-bordered align-middle">
+    <thead>
+        <tr>
+            <th>Название</th>
+            <th>Описание</th>
+            @if (Model.IsAdmin)
+            {
+                <th>Владелец</th>
+            }
+            <th>Секретов</th>
+            <th>Обновлен</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var p in Model.Projects)
+        {
+            <tr>
+                <td style="max-width: 200px; word-break: break-word;">
+                    <a href="/ProjectDetails/@p.Id"><strong>@p.Name</strong></a>
+                </td>
+                <td style="max-width: 320px; white-space: normal; word-break: break-word;">
+                    @if (!string.IsNullOrEmpty(p.Description) && p.Description.Length > 45)
+                    {
+                        <span id="desc-short-@p.Id">@p.Description.Substring(0, 45)...</span>
+                        <span id="desc-full-@p.Id" style="display:none;">@p.Description</span>
+                        <br />
+                        <button type="button" id="desc-btn-@p.Id" class="btn btn-link btn-sm p-0 text-decoration-none"
+                                onclick="toggleDesc(@p.Id)">
+                            Развернуть
+                        </button>
+                    }
+                    else
+                    {
+                        @p.Description
+                    }
+                </td>
+                @if (Model.IsAdmin)
+                {
+                    <td><span class="badge bg-dark">@p.OwnerEmail</span></td>
+                }
+                <td><span class="badge bg-secondary">@p.SecretsCount</span></td>
+                <td>@p.UpdatedAt.ToLocalTime().ToString("g")</td>
+                <td>
+                    <a href="/ProjectDetails/@p.Id" class="btn btn-sm btn-outline-primary">Открыть</a>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleEdit(@p.Id)">Изменить</button>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" class="d-inline"
+                          onsubmit="return confirm('Удалить проект «@p.Name» и все связанные секреты (@p.SecretsCount шт.)?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+            <tr id="edit-row-@p.Id" style="display:none;" class="table-light">
+                <td colspan="@(Model.IsAdmin ? 6 : 5)">
+                    <form method="post" asp-page-handler="Edit" asp-route-id="@p.Id" class="row g-2">
+                        <div class="col-md-4"><input name="editName" value="@p.Name" class="form-control form-control-sm" maxlength="100" required /></div>
+                        <div class="col-md-6"><input name="editDescription" value="@p.Description" class="form-control form-control-sm" maxlength="250" placeholder="Описание (до 250 симв.)" /></div>
+                        <div class="col-md-2"><button type="submit" class="btn btn-sm btn-success w-100">Сохранить</button></div>
+                    </form>
+                </td>
+            </tr>
+        }
+
+        }
+    </tbody>
+</table>
+
+@if (Model.TotalPages > 1)
+{
+    <nav>
+        <ul class="pagination">
+            @for (int i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                    <a class="page-link" href="/?p=@i">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}
+
+<script>
+    function toggleEdit(id = 0) {
+        const row = document.getElementById('edit-row-' + id);
+        if (row) {
+            row.style.display = row.style.display === 'none' ? '' : 'none';
+        }
+    }
+
+    function updateProjDescCount() {
+        const inp = document.getElementById('projDescInput');
+        const cnt = document.getElementById('projDescCounter');
+        if (inp instanceof HTMLInputElement && cnt) {
+            cnt.textContent = `${inp.value.length} / 250`;
+        }
+    }
+    function toggleDesc(id = 0) {
+        const shortEl = document.getElementById('desc-short-' + id);
+        const fullEl = document.getElementById('desc-full-' + id);
+        const btnEl = document.getElementById('desc-btn-' + id);
+        if (!shortEl || !fullEl || !btnEl) return;
+
+        const isHidden = fullEl.style.display === 'none';
+        shortEl.style.display = isHidden ? 'none' : 'inline';
+        fullEl.style.display = isHidden ? 'inline' : 'none';
+        btnEl.textContent = isHidden ? 'Свернуть' : 'Развернуть';
+    }
+
+</script>
